@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dave
+  labels:
+    name: dave
+    app: dave
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: external-services
+  labels:
+    name: external-services
+    app: external-services

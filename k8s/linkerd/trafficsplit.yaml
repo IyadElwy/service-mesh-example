@@ -1,0 +1,89 @@
+# TrafficSplit für Canary Deployment zwischen example-service v1 und v2
+# Verwendet das Service Mesh Interface (SMI) Spec von Linkerd
+#
+# Verwendung:
+# 1. Beide Versionen des Services müssen deployed sein
+# 2. Beide Services müssen von Linkerd injiziert sein
+# 3. kubectl apply -f k8s/linkerd/trafficsplit.yaml
+# 4. Gewichte nach Bedarf anpassen (z.B. 90/10, 70/30, 50/50)
+# 5. Mit Linkerd Dashboard überwachen: linkerd viz dashboard
+
+apiVersion: split.smi-spec.io/v1alpha1
+kind: TrafficSplit
+metadata:
+  name: example-service-split
+  namespace: external-services
+spec:
+  # Der Service, der von außen aufgerufen wird (apex service)
+  service: example-service
+  backends:
+  # Bestehende stabile Version - 90% des Traffics
+  - service: example-service-v1
+    weight: 60
+  # Neue Canary Version - 10% des Traffics
+  - service: example-service-v2
+    weight: 40
+
+---
+# Apex Service - Der zentrale Service-Einstiegspunkt
+# Clients rufen diesen Service auf, Linkerd verteilt den Traffic automatisch
+apiVersion: v1
+kind: Service
+metadata:
+  name: example-service
+  namespace: external-services
+  labels:
+    app: example-service
+spec:
+  type: ClusterIP
+  ports:
+  - port: 50052
+    targetPort: 50052
+    name: grpc
+  selector:
+    app: example-service
+    # Kein version-Label! Linkerd steuert das Routing via TrafficSplit
+
+---
+# Alternative TrafficSplit Konfigurationen (auskommentiert)
+# Aktiviere eine dieser Konfigurationen durch Entfernen der Kommentare
+
+# Canary Deployment: 70% v1, 30% v2 (progressiver Rollout)
+# apiVersion: split.smi-spec.io/v1alpha1
+# kind: TrafficSplit
+# metadata:
+#   name: example-service-split
+#   namespace: external-services
+# spec:
+#   service: example-service
+#   backends:
+#   - service: example-service-v1
+#     weight: 70
+#   - service: example-service-v2
+#     weight: 30
+
+# Blue-Green Deployment: 50% v1, 50% v2 (A/B Testing)
+# apiVersion: split.smi-spec.io/v1alpha1
+# kind: TrafficSplit
+# metadata:
+#   name: example-service-split
+#   namespace: external-services
+# spec:
+#   service: example-service
+#   backends:
+#   - service: example-service-v1
+#     weight: 50
+#   - service: example-service-v2
+#     weight: 50
+
+# Vollständiger Rollout: 100% v2 (finale Migration)
+# apiVersion: split.smi-spec.io/v1alpha1
+# kind: TrafficSplit
+# metadata:
+#   name: example-service-split
+#   namespace: external-services
+# spec:
+#   service: example-service
+#   backends:
+#   - service: example-service-v2
+#     weight: 100

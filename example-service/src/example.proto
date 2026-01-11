@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package example;
+
+service ExampleService {
+  rpc GetData(DataRequest) returns (DataResponse);
+  rpc HealthCheck(HealthRequest) returns (HealthResponse);
+}
+
+message DataRequest {
+  string query = 1;
+}
+
+message DataResponse {
+  string version = 1;
+  string data = 2;
+  int64 timestamp = 3;
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+  string status = 1;
+  string version = 2;
+}
